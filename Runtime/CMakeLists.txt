@@ -212,22 +212,31 @@ if (WIN32)
         set_property(SOURCE ${UWP_ASSETS} PROPERTY VS_DEPLOYMENT_LOCATION "Assets")
         list(APPEND PLAT_SRCS ${UWP_ASSETS} platforms/win/Package.appxmanifest)
     endif ()
+elseif (ANDROID)
+    set(PLAT_SRCS platforms/android/MetaforceAndroid.cpp)
+    set(PLAT_LIBS android log)
 elseif (APPLE)
     # nothing
 elseif (UNIX)
     set(PLAT_LIBS rt)
 endif ()
 
-add_executable(metaforce WIN32 CMain.cpp ${PLAT_SRCS}
-    ImGuiConsole.hpp ImGuiConsole.cpp
-    ImGuiControllerConfig.hpp ImGuiControllerConfig.cpp
-    ImGuiEntitySupport.hpp ImGuiEntitySupport.cpp)
-# RUNTIME_LIBRARIES repeated here for link ordering
-target_link_libraries(metaforce PUBLIC RuntimeCommon RuntimeCommonB ${RUNTIME_LIBRARIES} ${PLAT_LIBS} aurora::main musyx)
+if (ANDROID)
+    # For Android, build as a shared library
+    add_library(metaforce SHARED ${PLAT_SRCS})
+    target_link_libraries(metaforce PUBLIC RuntimeCommon RuntimeCommonB ${RUNTIME_LIBRARIES} ${PLAT_LIBS} aurora::main musyx native_app_glue)
+else()
+    add_executable(metaforce WIN32 CMain.cpp ${PLAT_SRCS}
+        ImGuiConsole.hpp ImGuiConsole.cpp
+        ImGuiControllerConfig.hpp ImGuiControllerConfig.cpp
+        ImGuiEntitySupport.hpp ImGuiEntitySupport.cpp)
+    # RUNTIME_LIBRARIES repeated here for link ordering
+    target_link_libraries(metaforce PUBLIC RuntimeCommon RuntimeCommonB ${RUNTIME_LIBRARIES} ${PLAT_LIBS} aurora::main musyx)
+    if (WIN32)
+        target_link_options(metaforce PRIVATE /ENTRY:wWinMainCRTStartup)
+    endif ()
+endif()
 target_compile_definitions(metaforce PUBLIC "-DMETAFORCE_TARGET_BYTE_ORDER=__BYTE_ORDER__")
-if (WIN32)
-    target_link_options(metaforce PRIVATE /ENTRY:wWinMainCRTStartup)
-endif ()
 
 if (APPLE)
     if (TVOS)
