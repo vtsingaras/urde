@@ -13,4 +13,10 @@ set(INPUT_SOURCES
         CRumbleVoice.hpp CRumbleVoice.cpp
         RumbleFxTable.hpp RumbleFxTable.cpp)
 
+if(ANDROID)
+    list(APPEND INPUT_SOURCES
+        ../platforms/android/CAndroidController.hpp
+        ../platforms/android/CAndroidController.cpp)
+endif()
+
 runtime_add_list(Input INPUT_SOURCES)

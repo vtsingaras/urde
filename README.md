@@ -20,18 +20,26 @@ Progress on the decompilation benefits Metaforce with bug fixes and new implemen
 * macOS 10.15+ (Metal)
 * Linux (Vulkan / OpenGL)
     * Follow [this guide](https://github.com/lutris/docs/blob/master/InstallingDrivers.md) to set up Vulkan & appropriate drivers for your distro.
+* **Android 7.0+** (Vulkan / OpenGL ES 3.1)
+    * ARM64 and ARMv7 supported
+    * See [Android README](Runtime/platforms/android/README.md) for details
 
 ### Usage
 
-Windows:
+**Windows:**
 - Open `metaforce.exe`
 
-macOS:
+**macOS:**
 - Open `Metaforce.app`
 
-Linux: 
+**Linux:**
 - Ensure AppImage is marked as executable: `chmod +x Metaforce-*.AppImage`
 - Open `Metaforce-*.AppImage`
+
+**Android:**
+- Install the APK on your Android device
+- Launch Metaforce, select your game ISO, and start playing
+- See [Android README](Runtime/platforms/android/README.md) for full instructions
 
 #### CLI options (non-exhaustive)
 

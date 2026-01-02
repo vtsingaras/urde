@@ -1,0 +1,156 @@
+name: Build Android
+
+on:
+  push:
+    branches:
+      - main
+      - 'claude/**'
+    paths-ignore:
+      - '*.json'
+      - '*.md'
+      - '*LICENSE'
+  pull_request:
+    paths-ignore:
+      - '*.json'
+      - '*.md'
+      - '*LICENSE'
+
+env:
+  ANDROID_NDK_VERSION: '26.1.10909125'
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          echo "y" | sdkmanager "ndk;${{ env.ANDROID_NDK_VERSION }}"
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}" >> $GITHUB_ENV
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install ninja-build python3-markupsafe
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Grant execute permission for gradlew
+        working-directory: Runtime/platforms/android
+        run: chmod +x gradlew || echo "gradlew not found, will use gradle wrapper from Android Studio"
+
+      - name: Build APK
+        working-directory: Runtime/platforms/android
+        run: |
+          ./gradlew assembleRelease --stacktrace || gradle assembleRelease --stacktrace
+        env:
+          ANDROID_ABI: ${{ matrix.abi }}
+
+      - name: Sign APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: Runtime/platforms/android
+        run: |
+          # For now, we'll just rename the unsigned APK
+          # In production, you would sign it with your keystore
+          cp app/build/outputs/apk/release/app-release-unsigned.apk \
+             app/build/outputs/apk/release/Metaforce-${{ matrix.abi }}.apk || \
+          cp app/build/outputs/apk/release/app-release.apk \
+             app/build/outputs/apk/release/Metaforce-${{ matrix.abi }}.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: metaforce-android-${{ matrix.abi }}
+          path: |
+            Runtime/platforms/android/app/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+  build-universal-apk:
+    name: Build Universal APK
+    runs-on: ubuntu-latest
+    needs: build-android
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          echo "y" | sdkmanager "ndk;${{ env.ANDROID_NDK_VERSION }}"
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}" >> $GITHUB_ENV
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install ninja-build python3-markupsafe
+
+      - name: Build Universal APK
+        working-directory: Runtime/platforms/android
+        run: |
+          chmod +x gradlew || true
+          ./gradlew assembleRelease --stacktrace || gradle assembleRelease --stacktrace
+
+      - name: Rename APK
+        working-directory: Runtime/platforms/android
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk dist/Metaforce-universal.apk || \
+          echo "No APK found to copy"
+
+      - name: Upload Universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: metaforce-android-universal
+          path: Runtime/platforms/android/dist/*.apk
+          retention-days: 90
+
+      - name: Create Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: Runtime/platforms/android/dist/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

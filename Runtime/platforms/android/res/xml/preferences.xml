@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:title="@string/pref_graphics"
+        android:key="graphics_category">
+
+        <ListPreference
+            android:key="graphics_api"
+            android:title="@string/pref_graphics_api"
+            android:summary="@string/pref_graphics_api_summary"
+            android:entries="@array/graphics_api_entries"
+            android:entryValues="@array/graphics_api_values"
+            android:defaultValue="vulkan" />
+
+        <SeekBarPreference
+            android:key="resolution_scale"
+            android:title="@string/pref_resolution"
+            android:summary="@string/pref_resolution_summary"
+            android:defaultValue="100"
+            android:max="200"
+            app:min="50"
+            app:showSeekBarValue="true" />
+
+        <ListPreference
+            android:key="msaa"
+            android:title="@string/pref_msaa"
+            android:summary="@string/pref_msaa_summary"
+            android:entries="@array/msaa_entries"
+            android:entryValues="@array/msaa_values"
+            android:defaultValue="1" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/pref_audio"
+        android:key="audio_category">
+
+        <SeekBarPreference
+            android:key="volume"
+            android:title="@string/pref_volume"
+            android:defaultValue="100"
+            android:max="100"
+            app:min="0"
+            app:showSeekBarValue="true" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/pref_controls"
+        android:key="controls_category">
+
+        <SwitchPreferenceCompat
+            android:key="vibration"
+            android:title="@string/pref_vibration"
+            android:summary="@string/pref_vibration_summary"
+            android:defaultValue="true" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/pref_game"
+        android:key="game_category">
+
+        <SwitchPreferenceCompat
+            android:key="developer_mode"
+            android:title="@string/pref_developer_mode"
+            android:summary="@string/pref_developer_mode_summary"
+            android:defaultValue="false" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>
